@@ -273,6 +273,18 @@ function isAllowedWsOrigin(origin: string | undefined): boolean {
   return ALLOWED_WS_HOSTNAMES.has(url.hostname);
 }
 
+const LOOPBACK_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/;
+
+/** Loopback-only origins from a comma/space separated list; anything else is dropped. */
+export function parseFrameAncestors(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw.split(/[\s,]+/).filter((origin) => LOOPBACK_ORIGIN.test(origin));
+}
+
+function isEnvTrue(raw: string | undefined): boolean {
+  return raw === '1' || raw === 'true';
+}
+
 export async function startDashboard(
   sm: StateMachine,
   bus: MessageBus,
@@ -280,12 +292,30 @@ export async function startDashboard(
   persistence: PersistQueue = new PersistQueue(),
 ): Promise<number> {
   const app = express();
+  const frameAncestors = parseFrameAncestors(process.env.DASHBOARD_FRAME_ANCESTORS);
+  const readOnly = isEnvTrue(process.env.DASHBOARD_READONLY);
 
-  // Security headers
+  // Security headers. Framing stays denied unless DASHBOARD_FRAME_ANCESTORS
+  // names loopback origins allowed to embed the dashboard (e.g. a local console).
+  const baseCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* ws://127.0.0.1:* wss://localhost:* wss://127.0.0.1:*; img-src 'self' data:";
   app.use((_req, res, next) => {
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:* ws://127.0.0.1:* wss://localhost:* wss://127.0.0.1:*; img-src 'self' data:");
+    if (frameAncestors.length > 0) {
+      res.setHeader('Content-Security-Policy', `${baseCsp}; frame-ancestors ${frameAncestors.join(' ')}`);
+    } else {
+      res.setHeader('Content-Security-Policy', baseCsp);
+      res.setHeader('X-Frame-Options', 'DENY');
+    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+
+  // Read-only mode (DASHBOARD_READONLY=1): an external driver owns the run, so
+  // every mutation is refused and the client hides its controls.
+  app.use((req, res, next) => {
+    if (readOnly && req.method !== 'GET' && req.method !== 'HEAD') {
+      res.status(403).json({ error: { code: 'read_only', message: 'Dashboard is read-only; this run is driven externally' } });
+      return;
+    }
     next();
   });
 
@@ -302,6 +332,10 @@ export async function startDashboard(
   const publicDir = candidates.find((p) => existsSync(p)) ?? candidates[0];
   logger.info('Dashboard', `Serving static files from: ${publicDir}`);
   app.use(express.static(publicDir));
+
+  app.get('/api/config', (_req, res) => {
+    res.json({ readOnly });
+  });
 
   app.get('/api/memory', (_req, res) => {
     res.json(memoryStore.getAll());

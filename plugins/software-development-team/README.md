@@ -51,6 +51,11 @@ Every mutation carries a unique `commandId` and the caller's `expectedRevision`.
 
 The dashboard is intentionally local and is not an authenticated multi-user service. Bind it only to loopback. Browser mutation requests must have a loopback `Host` and an exact same-origin HTTP `Origin`. Non-browser/local clients may omit `Origin`, but they still require a loopback host; an omitted Origin is not permission to expose the service remotely. WebSocket upgrades accept local no-Origin clients and explicitly allowed localhost/127.0.0.1 origins. Mutation JSON is size-bounded and strict, destructive controls require an exact target phrase, and the response uses structured `200`, `400`, `404`, `409`, or persistence-failure `503` outcomes. The dashboard also sends a restrictive local Content Security Policy and does not load remote scripts, fonts, styles, or images.
 
+Two optional environment variables on the server process help when another local tool hosts or drives a run. Both are off by default:
+
+- `DASHBOARD_FRAME_ANCESTORS`: comma- or space-separated loopback origins (for example `http://localhost:3000`) that may embed the dashboard in a frame. Non-loopback entries are ignored. When it is unset, framing stays denied. Combine it with `DASHBOARD_READONLY=1` unless you trust the embedding page with the run controls.
+- `DASHBOARD_READONLY=1`: refuses every dashboard mutation with `403 read_only` and hides the controls, for runs driven by an external orchestrator. `GET /api/config` reports the mode.
+
 ### Operator troubleshooting
 
 - **Controls are missing:** verify the selected run reports lifecycle version 2 and the corresponding capability. A v1/absent lifecycle is deliberately read-only.

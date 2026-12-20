@@ -10,6 +10,7 @@ import type { RunState, StepState, MemoryEntry } from '../src/dashboard/client/s
 // Mock api and websocket modules for App and GuidanceInput tests
 vi.mock('../src/dashboard/client/state/api', () => ({
   selectRun: vi.fn(),
+  fetchConfig: vi.fn(async () => undefined),
   fetchRuns: vi.fn().mockResolvedValue([]),
   fetchMessages: vi.fn().mockResolvedValue([]),
   fetchMemory: vi.fn().mockResolvedValue([]),

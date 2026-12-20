@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { allRuns, currentRun, dataFreshness } from './state/store';
-import { fetchRuns, fetchMemory, selectRun } from './state/api';
+import { allRuns, currentRun, dataFreshness, readOnlyMode } from './state/store';
+import { fetchConfig, fetchRuns, fetchMemory, selectRun } from './state/api';
 import { connectWebSocket } from './state/websocket';
 import { AsyncState } from './components/common/AsyncState';
 import { Header } from './components/header/Header';
@@ -17,6 +17,7 @@ export function App() {
   const loadDashboard = useCallback(async () => {
     setBootState('loading');
     try {
+      void fetchConfig(); // non-blocking: the server enforces read-only regardless
       const runs = await fetchRuns();
       if (!mounted.current) return;
       allRuns.value = runs;
@@ -57,7 +58,7 @@ export function App() {
   };
 
   return (
-    <div class="dashboard-shell">
+    <div class={readOnlyMode.value ? 'dashboard-shell read-only' : 'dashboard-shell'}>
       <a class="skip-link" href="#main" onClick={focusMain}>Skip to workspace</a>
       <Header />
       <RunTabs />
