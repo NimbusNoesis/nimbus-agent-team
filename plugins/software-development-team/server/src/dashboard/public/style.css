@@ -413,3 +413,7 @@ button:disabled { cursor: not-allowed; opacity: 0.48; filter: saturate(0.55); }
   :where(a, button, input, textarea, [tabindex]):focus-visible { outline: 3px solid Highlight; }
   .connection-dot, .run-tab-dot, .agent-dot { border: 2px solid CanvasText; background: CanvasText; }
 }
+
+/* Read-only mode: an external driver owns the run, so hide every mutation surface. */
+.dashboard-shell.read-only .execution-controls,
+.dashboard-shell.read-only #guidance-input { display: none; }

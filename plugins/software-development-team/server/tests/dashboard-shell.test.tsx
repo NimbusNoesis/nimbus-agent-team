@@ -6,6 +6,7 @@ import {
 import type { RunState } from '../src/dashboard/client/state/store';
 
 vi.mock('../src/dashboard/client/state/api', () => ({
+  fetchConfig: vi.fn(async () => undefined),
   fetchRuns: vi.fn(),
   fetchMemory: vi.fn(),
   selectRun: vi.fn(),

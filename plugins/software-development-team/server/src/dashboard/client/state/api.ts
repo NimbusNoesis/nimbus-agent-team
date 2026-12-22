@@ -11,6 +11,7 @@ import {
   lifecycleRevision,
   messages,
   memoryEntries,
+  readOnlyMode,
   loadingRunId,
   currentFilter,
   setControlOperation,
@@ -48,6 +49,15 @@ export type ControlResult =
   | { ok: false; error: ControlError; requiresReconfirmation?: boolean };
 
 let selectionSequence = 0;
+
+export async function fetchConfig(): Promise<void> {
+  try {
+    const r = await fetch('/api/config');
+    if (r.ok) readOnlyMode.value = Boolean((await r.json()).readOnly);
+  } catch {
+    // Older servers have no /api/config; keep the default (controls shown).
+  }
+}
 
 export async function fetchRuns(): Promise<RunState[]> {
   const r = await fetch('/api/runs');

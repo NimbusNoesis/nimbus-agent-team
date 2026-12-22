@@ -161,6 +161,8 @@ export const messages = signal<Message[]>([]);
 export const connectionStatus = signal<ConnectionStatus>('connecting');
 export const dataFreshness = signal<DataFreshness>('loading');
 export const lastSyncedAt = signal<string | null>(null);
+/** True when the server refuses mutations (an external driver owns the run). */
+export const readOnlyMode = signal<boolean>(false);
 /** Control state is intentionally retained per run and target when switching tabs. */
 export const controlOperations = signal<Record<string, ControlOperationState>>({});
 
